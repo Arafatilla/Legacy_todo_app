@@ -33,7 +33,7 @@ final class TodoListProvider
   TodoList create() => TodoList();
 }
 
-String _$todoListHash() => r'4de7b0071f15eead24fb7e5750e241b0423a930c';
+String _$todoListHash() => r'c905198654fa21e4066d1cbd52e4567643973fac';
 
 abstract class _$TodoList extends $AsyncNotifier<TodoListState> {
   FutureOr<TodoListState> build();
