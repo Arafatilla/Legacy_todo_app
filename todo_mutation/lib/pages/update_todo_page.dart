@@ -1,5 +1,6 @@
 // 3. Extend ConsumerWidget instead of StatelessWidget
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/experimental/mutation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../models/todo.dart';
@@ -32,38 +33,18 @@ class _UpdateTodoPageState extends ConsumerState<UpdateTodoPage> {
 
   @override
   Widget build(BuildContext context) {
-    ref.listen<AsyncValue<TodoListState>>(todoListProvider, (previous, next) {
-      next.whenData((state) {
-        switch (state.status) {
-          case TodoListStatus.upadted:
-            {
-              ScaffoldMessenger.of(context)
-                ..hideCurrentSnackBar()
-                ..showSnackBar(const SnackBar(content: Text("Todo Updated")));
-            }
-          case TodoListStatus.updateFailure:
-            {
-              ScaffoldMessenger.of(context)
-                ..hideCurrentSnackBar()
-                ..showSnackBar(
-                  SnackBar(
-                    content: Text('Error : ${next.value!.transientFailure}'),
-                  ),
-                );
-              ref.read(todoListProvider.notifier).clearTransientFailure();
-              // this is to prevent teh snackbar from being called multiple times when the state changes
-            }
-            // if the modication fails we will revert to the previous state
-            setState(() {
-              _controller.text = widget.todo.description;
-              _completed = widget.todo.completed;
-            });
-
-          case _:
-        }
-      });
+    ref.listen<MutationState<void>>(updateTodoMutation, (previous, next) {
+      switch (next) {
+        case MutationSuccess():
+          ScaffoldMessenger.of(context)
+              .showSnackBar(SnackBar(content: Text('Todo Added')));
+        case MutationError(:final error):
+          ScaffoldMessenger.of(context)
+              .showSnackBar(SnackBar(content: Text('Error $error')));
+        case _:
+      }
     });
-    final updateState = ref.watch(todoListProvider);
+    final updateState = ref.watch(updateTodoMutation(widget.todo.id));
     return Scaffold(
       appBar: AppBar(title: const Text('Update Todo')),
       body: Padding(
@@ -73,7 +54,7 @@ class _UpdateTodoPageState extends ConsumerState<UpdateTodoPage> {
             TextField(
               controller: _controller,
               decoration: const InputDecoration(labelText: "description"),
-              enabled: updateState.value?.status != TodoListStatus.updating,
+              enabled: updateState is! MutationPending,
             ),
             CheckboxListTile(
               title: const Text('Completed'),
@@ -86,13 +67,19 @@ class _UpdateTodoPageState extends ConsumerState<UpdateTodoPage> {
             ElevatedButton(
               onPressed: () {
                 if (_controller.text.trim().isNotEmpty) {
-                  ref
-                      .read(todoListProvider.notifier)
-                      .updateTodo(widget.todo.id, _controller.text, _completed);
+                  updateTodoMutation.run(ref, (tsx) async {
+                    await tsx
+                        .get(todoListProvider.notifier)
+                        .updateTodo(
+                          widget.todo.id,
+                          _controller.text,
+                          _completed,
+                        );
+                  });
                 }
                 Navigator.pop(context);
               },
-              child: updateState.value?.status == TodoListStatus.updating
+              child: updateState is! MutationPending
                   ? const CircularProgressIndicator()
                   : const Text("update"),
             ),

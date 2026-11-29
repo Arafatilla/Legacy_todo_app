@@ -1,12 +1,12 @@
 // 3. Extend ConsumerWidget instead of StatelessWidget
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/experimental/mutation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../models/todo.dart';
 import '../providers/completed_counter_provider.dart';
 import '../providers/filter_todos_provider.dart';
 import '../providers/todo_list_provider.dart';
-import '../providers/todo_list_state.dart';
 import 'add_todo_page.dart';
 import 'update_todo_page.dart';
 
@@ -15,32 +15,11 @@ class HomePage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    ref.listen<AsyncValue<TodoListState>>(todoListProvider, (previous, next) {
-      next.whenData((state) {
-        switch (state.status) {
-          case TodoListStatus.deleted:
-            ScaffoldMessenger.of(context)
-              ..hideCurrentSnackBar() // this will make the UI update in the response to the   user's next action
-              ..showSnackBar(const SnackBar(content: Text("Todo Deleted ")));
-            ref.read(todoListProvider.notifier).clearStatus();
-          case TodoListStatus.deleteFailure:
-            ScaffoldMessenger.of(context)
-              ..hideCurrentSnackBar
-              ..showSnackBar(
-                SnackBar(
-                  content: Text("Error : ${next.value!.transientFailure}"),
-                ),
-              );
-            ref.watch(todoListProvider.notifier).clearTransientFailure();
-          case _:
-        }
-      });
-    });
     final todosAsync = ref.watch(todoListProvider);
 
     return todosAsync.when(
-      data: (todoListState) {
-        final todos = todoListState.todos;
+      data: (todos) {
+        //  final todos = todoListState.todos;
         final completedtedCount = ref.watch(completedCountProvider);
         return DefaultTabController(
           length: 3,
@@ -129,9 +108,30 @@ class TodoItem extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final deletingTodoId = ref.watch(
-      todoListProvider.select((state) => state.value?.deletingTodoId),
-    );
+    ref.listen<MutationState<void>>(deleteTodoMutation(todo.id), (
+      previous,
+      next,
+    ) {
+      switch (next) {
+        case MutationSuccess:
+          ScaffoldMessenger.of(context)
+            ..hideCurrentSnackBar() // cascade operator usage
+            ..showSnackBar(SnackBar(content: Text("todo deleted ")));
+
+        case MutationError(
+          :final error,
+        ): // in the error we stored the state error after deleting a todo
+          ScaffoldMessenger.of(context)
+            ..hideCurrentSnackBar()
+            ..showSnackBar(SnackBar(content: Text('Error : $error')));
+        case _:
+      }
+    });
+    final deleteState = deleteTodoMutation(todo.id);
+    // final deletingTodoId = ref.watch(
+    // deleteTodoMutation only manages the lifcyle of DeleteTodo
+    //   todoListProvider.select((state) => state.value?.deletingTodoId),
+    // );
     return ListTile(
       onTap: () {
         Navigator.of(
@@ -144,7 +144,7 @@ class TodoItem extends ConsumerWidget {
           decoration: todo.completed ? TextDecoration.lineThrough : null,
         ),
       ),
-      trailing: deletingTodoId == todo.id
+      trailing: deleteState is MutationPending
           ? const SizedBox(
               height: 24,
               width: 24,
@@ -152,7 +152,10 @@ class TodoItem extends ConsumerWidget {
             )
           : IconButton(
               onPressed: () {
-                ref.read(todoListProvider.notifier).deleteTodo(todo.id);
+                //  ref.read(todoListProvider.notifier).deleteTodo(todo.id); instead ww will use tsx.get because it fits better a mutation
+                deleteTodoMutation(todo.id).run(ref, (tsx) async {
+                  await tsx.get(todoListProvider.notifier).deleteTodo(todo.id);
+                });
               },
               icon: const Icon(Icons.delete),
             ),
