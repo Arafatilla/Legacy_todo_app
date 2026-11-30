@@ -108,25 +108,6 @@ class TodoItem extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    ref.listen<MutationState<void>>(deleteTodoMutation(todo.id), (
-      previous,
-      next,
-    ) {
-      switch (next) {
-        case MutationSuccess():
-          ScaffoldMessenger.of(context)
-            ..hideCurrentSnackBar() // cascade operator usage
-            ..showSnackBar(SnackBar(content: Text("todo deleted ")));
-
-        case MutationError(
-          :final error,
-        ): // in the error we stored the state error after deleting a todo
-          ScaffoldMessenger.of(context)
-            ..hideCurrentSnackBar()
-            ..showSnackBar(SnackBar(content: Text('Error : $error')));
-        case _:
-      }
-    });
     final deleteState = deleteTodoMutation(todo.id);
     // final deletingTodoId = ref.watch(
     // deleteTodoMutation only manages the lifcyle of DeleteTodo
@@ -151,11 +132,25 @@ class TodoItem extends ConsumerWidget {
               child: CircularProgressIndicator(),
             )
           : IconButton(
-              onPressed: () {
-                //  ref.read(todoListProvider.notifier).deleteTodo(todo.id); instead ww will use tsx.get because it fits better a mutation
-                deleteTodoMutation(todo.id).run(ref, (tsx) async {
-                  await tsx.get(todoListProvider.notifier).deleteTodo(todo.id);
-                });
+              onPressed: () async {
+                // so we used this technique of showing the snack bar before the todo is deleted
+                //which is an important technique useful in practice when handling asynchronous actions that destroy themselves such as deleting items or immedialty switching screens
+                final messegner = ScaffoldMessenger.of(context);
+                try {
+                  //  ref.read(todoListProvider.notifier).deleteTodo(todo.id); instead ww will use tsx.get because it fits better a mutation
+                  deleteTodoMutation(todo.id).run(ref, (tsx) async {
+                    await tsx
+                        .get(todoListProvider.notifier)
+                        .deleteTodo(todo.id);
+                  });
+                  messegner
+                    ..hideCurrentSnackBar()
+                    ..showSnackBar(SnackBar(content: Text("Todo deleted")));
+                } catch (error) {
+                  messegner
+                    ..hideCurrentSnackBar()
+                    ..showSnackBar(SnackBar(content: Text("Error $error")));
+                }
               },
               icon: const Icon(Icons.delete),
             ),
