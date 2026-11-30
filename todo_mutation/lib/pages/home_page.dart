@@ -113,7 +113,7 @@ class TodoItem extends ConsumerWidget {
       next,
     ) {
       switch (next) {
-        case MutationSuccess:
+        case MutationSuccess():
           ScaffoldMessenger.of(context)
             ..hideCurrentSnackBar() // cascade operator usage
             ..showSnackBar(SnackBar(content: Text("todo deleted ")));

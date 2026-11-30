@@ -5,7 +5,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../models/todo.dart';
 import '../providers/todo_list_provider.dart';
-import '../providers/todo_list_state.dart';
 
 class UpdateTodoPage extends ConsumerStatefulWidget {
   const UpdateTodoPage({super.key, required this.todo});
@@ -37,7 +36,8 @@ class _UpdateTodoPageState extends ConsumerState<UpdateTodoPage> {
       switch (next) {
         case MutationSuccess():
           ScaffoldMessenger.of(context)
-              .showSnackBar(SnackBar(content: Text('Todo Added')));
+              .showSnackBar(SnackBar(content: Text('Todo updated')));
+          Navigator.pop(context);
         case MutationError(:final error):
           ScaffoldMessenger.of(context)
               .showSnackBar(SnackBar(content: Text('Error $error')));
@@ -77,9 +77,9 @@ class _UpdateTodoPageState extends ConsumerState<UpdateTodoPage> {
                         );
                   });
                 }
-                Navigator.pop(context);
+                // Navigator.pop(context);
               },
-              child: updateState is! MutationPending
+              child: updateState is MutationPending
                   ? const CircularProgressIndicator()
                   : const Text("update"),
             ),

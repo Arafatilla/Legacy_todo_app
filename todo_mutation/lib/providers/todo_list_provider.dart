@@ -29,7 +29,7 @@ class TodoList extends _$TodoList {
               .map((json) => Todo.fromJson(json as Map<String, dynamic>))
               .toList();
     await Future.delayed(const Duration(seconds: 2));
-    // throw 'initial loading failure ';
+    //throw 'initial loading failure ';
     // We use jsonDecode() to convert the jsonString into a List<dynamic>.
     // Then, we use .map() to iterate over each element in the list.
     // Each element is a Map<String, dynamic>, which we convert into a
@@ -56,7 +56,7 @@ class TodoList extends _$TodoList {
     // state = AsyncData(initialModel.copyWith(status: TodoListStatus.adding));
 
     await Future.delayed(Duration(seconds: 1));
-    //throw 'addTodo failure ';
+    // throw 'addTodo failure ';
     // we remove this line because mutation is internally executed within a stron try catch bock and stateError is thrown also as MutationError
     // if (!ref.mounted) return;
     final currentTodos = state.value;
