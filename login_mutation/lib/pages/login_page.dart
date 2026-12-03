@@ -70,7 +70,18 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                 onPressed: loginstate is MutationPending
                     ? null
                     : () {
-                        loginMutation.run(
+                        loginMutation
+                            .run(
+                              ref,
+                              (tsx) => LoginActions.login(
+                                tsx,
+                                email: _emailController.text,
+                                password: _passwordController.text,
+                              ),
+                            )
+                            .ignore();
+
+                        /* loginMutation.run(
                           ref,
                           (tsx) async {
                             /* inside the callback of the run function we'll 
@@ -83,7 +94,8 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                                   _passwordController.text,
                                 );
                           },
-                        ).ignore(); /*we chain .ignore() to prevent errors that 
+                        ).ignore(); */
+                        /*we chain .ignore() to prevent errors that 
                             occur during async operations from being exposed 
                             to debug console without seperate processing */
                       },
